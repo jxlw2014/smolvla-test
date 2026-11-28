@@ -1,0 +1,5 @@
+remote_kernel.sh
+remote_ssh.sh
+*.txt
+*.patch
+lerobot/
