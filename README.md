@@ -147,3 +147,14 @@ Epoch: 0, iter: 20, Loss: 0.489843487739563, iter_time: 1.237, memory: 25.19 GB,
 Epoch: 0, iter: 21, Loss: 0.5188141465187073, iter_time: 1.070, memory: 25.19 GB, consumed items: 119.663, data time: 0.034, mfu: 30.0%
 Epoch: 0, iter: 22, Loss: 0.5729502439498901, iter_time: 1.091, memory: 25.19 GB, consumed items: 117.320, data time: 0.037, mfu: 29.1%
 ```
+- Fix video decoder, use apt install ffmpeg
+```
+gpu = 1 + bs = 128
+
+0.001, mfu: 23.5%
+Epoch: 0, iter: 2, Loss: 0.6737282276153564, iter_time: 0.948, memory: 25.55 GB, consumed items: 135.009, data time: 0.041, mfu: 34.3%
+Epoch: 0, iter: 3, Loss: 0.6806225180625916, iter_time: 0.949, memory: 25.55 GB, consumed items: 134.905, data time: 0.042, mfu: 34.3%
+Epoch: 0, iter: 4, Loss: 0.5805796384811401, iter_time: 0.926, memory: 25.55 GB, consumed items: 138.193, data time: 0.042, mfu: 34.7%
+Epoch: 0, iter: 5, Loss: 0.8212044835090637, iter_time: 1.129, memory: 25.55 GB, consumed items: 113.333, data time: 0.039, mfu: 28.5%
+Epoch: 0, iter: 6, Loss: 0.5234572291374207, iter_time: 0.908, memory: 25.55 GB, consumed items: 140.996, data time: 0.039, mfu: 35.4%
+```
