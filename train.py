@@ -8,12 +8,8 @@ from torch.utils.data import DataLoader
 from torch.utils.data.distributed import DistributedSampler
 from torch.nn.parallel import DistributedDataParallel as DDP
 
-BASE_SEED = 1234
-
-
-def seed_rng(seed: int) -> None:
-    torch.manual_seed(seed)
-    torch.cuda.manual_seed_all(seed)
+from collate import collate_fn
+from util import make_deterministic_noise_time, seed_rng, build_delta_timestamps
 
 
 from lerobot.datasets.lerobot_dataset import LeRobotDataset
@@ -24,14 +20,21 @@ from lerobot.policies.smolvla.modeling_smolvla import SmolVLAPolicy
 # training meta
 model_id = "/dataset_rc/smolvla/smolvla_libero"
 
-num_epochs = 1
-num_iters = 100
-batch_size = 1
+BASE_SEED = 1234
+DETERMINISTIC_TRAINING = os.environ.get("DETERMINISTIC_TRAINING", False)
+TWO_SAMPLE_DEBUG = os.environ.get("TWO_SAMPLE_DEBUG", False)
 
-assert batch_size == 1, "Only support bs = 1 now"
+# training config
+num_epochs = 1
+num_iters = 1000
+batch_size = int(os.environ.get("BATCH_SIZE", "1"))
 
 
 def main():
+    print(
+        f"DETERMINISTIC_TRAINING: {DETERMINISTIC_TRAINING}, TWO_SAMPLE_DEBUG: {TWO_SAMPLE_DEBUG}, BATCH_SIZE: {batch_size}"
+    )
+
     dist.init_process_group(backend="nccl")
     local_rank = int(os.environ["LOCAL_RANK"])
     device = torch.device(f"cuda:{local_rank}")
@@ -47,8 +50,15 @@ def main():
         preprocessor_overrides={"device_processor": {"device": str(device)}},
     )
 
-    # load a lerobotdataset
-    train_dataset = LeRobotDataset("/dataset_rc/smolvla/libero/libero")
+    train_dataset = LeRobotDataset(
+        "/dataset_rc/smolvla/libero/libero",
+        delta_timestamps=build_delta_timestamps(
+            raw_policy.config
+        ),  # NOTE(liuw50) used to unblock bs = 64 training
+    )
+    if TWO_SAMPLE_DEBUG:
+        train_dataset = train_dataset[:2]
+
     train_sampler = DistributedSampler(
         train_dataset, shuffle=False
     )  # NOTE(liuw50) for deterministic training and testing purpose
@@ -56,8 +66,9 @@ def main():
         train_dataset,
         sampler=train_sampler,
         batch_size=batch_size,
-        num_workers=8,
+        num_workers=32,
         pin_memory=True,
+        collate_fn=collate_fn,
     )
 
     optimizer = torch.optim.AdamW(policy.parameters(), lr=1e-4)
@@ -72,10 +83,24 @@ def main():
 
             optimizer.zero_grad()
 
-            # NOTE(liuw50) for deterministic training
+            # NOTE(liuw50) Used to ensure bs = 1 + gpu = 1's reproducibility, legacy change
             seed_rng(BASE_SEED + epoch * 1000_000 + iter)
 
-            loss, outputs = policy.forward(batch)
+            if DETERMINISTIC_TRAINING:
+                horizon = batch["action"].shape[1]
+                noise, timesteps = make_deterministic_noise_time(
+                    batch["index"],
+                    horizon,
+                    raw_policy.config.max_action_dim,
+                    device,
+                )
+                loss, _ = policy.forward(batch, noise=noise, time=timesteps)
+            else:
+                loss, _ = policy.forward(batch)
+            loss_for_log = loss.detach()
+            if world_size > 1:
+                dist.all_reduce(loss_for_log, op=dist.ReduceOp.AVG)
+
             loss.backward()
             optimizer.step()
 
@@ -87,8 +112,8 @@ def main():
 
             if dist.get_rank() == 0:
                 print(
-                    f"Epoch: {epoch}, iter: {iter}, Loss: {loss}, iter_time: {current_time:.3f}, "
-                    f"memory: {allocated_bytes / 1024**3:.2f} GB, items: {items_per_seconds:.3f}, "
+                    f"Epoch: {epoch}, iter: {iter}, Loss: {loss_for_log}, iter_time: {current_time:.3f}, "
+                    f"memory: {allocated_bytes / 1024**3:.2f} GB, consumed items: {items_per_seconds:.3f}, "
                     f"data time: {data_time:.3f}"
                 )
 

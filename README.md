@@ -1,5 +1,5 @@
 ### Summary
-- 尝试训练 `https://huggingface.co/lerobot/smolvla_libero`
+- 尝试训练 `https://huggingface.co/lerobot/smolvla_libero`, 使用2 * rtx5000pro
 
 ### Log
 - `https://www.modelscope.cn/models/lerobot/smolvla_base` 里面的train部分引入一个shape对不上的error, `embed_suffix` 固定用chunk_size = 50进行计算, 换成了`action_time_dim`
@@ -59,5 +59,49 @@ Epoch: 0, iter: 10, Loss: 0.5500363111495972, iter_time: 0.102, memory: 2.11 GB,
 ```
 - Support batch > 1's training
 ```
+gpu = 1 + bs = 2 + total two samples + deterministic training
+Epoch: 0, iter: 0, Loss: 0.20368692278862, iter_time: 0.658, memory: 2.11 GB, items: 3.038, data time: 0.144
 
+gpu = 2 + bs = 1 + total two samples + deterministic training
+Epoch: 0, iter: 0, Loss: 0.201785147190094, iter_time: 0.671, memory: 2.12 GB, items: 2.979, data time: 0.146
+
+gpu = 1 + bs = 1 test, disable deterministic training
+Epoch: 0, iter: 1, Loss: 3.862457513809204, iter_time: 0.107, memory: 2.11 GB, items: 9.386, data time: 0.001
+Epoch: 0, iter: 2, Loss: 3.15083384513855, iter_time: 0.101, memory: 2.11 GB, items: 9.890, data time: 0.002
+Epoch: 0, iter: 3, Loss: 0.7916738390922546, iter_time: 0.098, memory: 2.11 GB, items: 10.207, data time: 0.002
+Epoch: 0, iter: 4, Loss: 1.4382456541061401, iter_time: 0.098, memory: 2.11 GB, items: 10.243, data time: 0.002
+Epoch: 0, iter: 5, Loss: 1.4167332649230957, iter_time: 0.098, memory: 2.11 GB, items: 10.205, data time: 0.002
+Epoch: 0, iter: 6, Loss: 0.2846859395503998, iter_time: 0.099, memory: 2.11 GB, items: 10.131, data time: 0.002
+Epoch: 0, iter: 7, Loss: 0.5827715992927551, iter_time: 0.097, memory: 2.11 GB, items: 10.259, data time: 0.002
+Epoch: 0, iter: 8, Loss: 0.8084672689437866, iter_time: 0.099, memory: 2.11 GB, items: 10.150, data time: 0.002
+Epoch: 0, iter: 9, Loss: 1.766521692276001, iter_time: 0.098, memory: 2.11 GB, items: 10.246, data time: 0.002
+Epoch: 0, iter: 10, Loss: 0.21097974479198456, iter_time: 0.101, memory: 2.11 GB, items: 9.894, data time: 0.002
+
+gpu = 1 + bs = 128 to dryrun, make incompatible change below, so needs to use current code as new baseline
+train_dataset = LeRobotDataset(
+        "/dataset_rc/smolvla/libero/libero",
+        delta_timestamps=build_delta_timestamps(raw_policy.config),
+    )
+single gpu
+Epoch: 0, iter: 0, Loss: 0.4112228751182556, iter_time: 23.017, memory: 41.63 GB, items: 5.561, data time: 19.710
+Epoch: 0, iter: 1, Loss: 0.9482345581054688, iter_time: 1.307, memory: 42.04 GB, items: 97.923, data time: 0.001
+Epoch: 0, iter: 2, Loss: 0.6730669140815735, iter_time: 1.181, memory: 42.04 GB, items: 108.364, data time: 0.039
+Epoch: 0, iter: 3, Loss: 0.6809400916099548, iter_time: 1.178, memory: 42.04 GB, items: 108.667, data time: 0.049
+Epoch: 0, iter: 4, Loss: 0.5808618068695068, iter_time: 1.164, memory: 42.04 GB, items: 109.993, data time: 0.049
+Epoch: 0, iter: 5, Loss: 0.8219212293624878, iter_time: 1.150, memory: 42.04 GB, items: 111.348, data time: 0.046
+Epoch: 0, iter: 6, Loss: 0.523069441318512, iter_time: 1.120, memory: 42.04 GB, items: 114.310, data time: 0.047
+Epoch: 0, iter: 7, Loss: 0.5440942645072937, iter_time: 1.158, memory: 42.04 GB, items: 110.562, data time: 0.046
+Epoch: 0, iter: 8, Loss: 0.7359038591384888, iter_time: 1.218, memory: 42.04 GB, items: 105.048, data time: 0.04
+
+two gpus
+Epoch: 0, iter: 0, Loss: 0.3969312012195587, iter_time: 48.781, memory: 41.63 GB, items: 5.248, data time: 41.614
+Epoch: 0, iter: 1, Loss: 0.8575096130371094, iter_time: 1.242, memory: 41.63 GB, items: 206.109, data time: 0.000
+Epoch: 0, iter: 2, Loss: 0.6581668853759766, iter_time: 1.341, memory: 41.63 GB, items: 190.887, data time: 0.032
+Epoch: 0, iter: 3, Loss: 0.5310485363006592, iter_time: 1.076, memory: 41.63 GB, items: 237.886, data time: 0.044
+Epoch: 0, iter: 4, Loss: 0.6971417665481567, iter_time: 1.122, memory: 41.63 GB, items: 228.199, data time: 0.046
+Epoch: 0, iter: 5, Loss: 0.7325383424758911, iter_time: 1.110, memory: 41.63 GB, items: 230.577, data time: 0.050
+Epoch: 0, iter: 6, Loss: 0.5092726349830627, iter_time: 1.095, memory: 41.63 GB, items: 233.835, data time: 0.042
+Epoch: 0, iter: 7, Loss: 0.49360352754592896, iter_time: 1.076, memory: 41.63 GB, items: 237.925, data time: 0.048
+Epoch: 0, iter: 8, Loss: 0.4687861204147339, iter_time: 1.099, memory: 41.63 GB, items: 232.995, data time: 0.062
 ```
+- TODO
