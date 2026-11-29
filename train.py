@@ -30,6 +30,7 @@ BASE_SEED = 1234
 DETERMINISTIC_TRAINING = os.environ.get("DETERMINISTIC_TRAINING", False)
 TWO_SAMPLE_DEBUG = os.environ.get("TWO_SAMPLE_DEBUG", False)
 USE_SDPA_ATTN = os.environ.get("USE_SDPA_ATTN", True)
+USE_AMP = os.environ.get("USE_AMP", False)
 
 # training config
 num_epochs = 1
@@ -97,17 +98,20 @@ def main():
             seed_rng(BASE_SEED + epoch * 1000_000 + iter)
 
             def fwd_bwd():
-                if DETERMINISTIC_TRAINING:
-                    horizon = batch["action"].shape[1]
-                    noise, timesteps = make_deterministic_noise_time(
-                        batch["index"],
-                        horizon,
-                        raw_policy.config.max_action_dim,
-                        device,
-                    )
-                    loss, _ = policy.forward(batch, noise=noise, time=timesteps)
-                else:
-                    loss, _ = policy.forward(batch)
+                with torch.autocast(
+                    device_type="cuda", dtype=torch.bfloat16, enabled=USE_AMP
+                ):
+                    if DETERMINISTIC_TRAINING:
+                        horizon = batch["action"].shape[1]
+                        noise, timesteps = make_deterministic_noise_time(
+                            batch["index"],
+                            horizon,
+                            raw_policy.config.max_action_dim,
+                            device,
+                        )
+                        loss, _ = policy.forward(batch, noise=noise, time=timesteps)
+                    else:
+                        loss, _ = policy.forward(batch)
                 loss.backward()
                 return loss
 

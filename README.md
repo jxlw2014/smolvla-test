@@ -105,6 +105,7 @@ Epoch: 0, iter: 7, Loss: 0.49360352754592896, iter_time: 1.076, memory: 41.63 GB
 Epoch: 0, iter: 8, Loss: 0.4687861204147339, iter_time: 1.099, memory: 41.63 GB, items: 232.995, data time: 0.062
 ```
 - add mfu metric + use flash attn
+```
 batch_size = 128 + eager + single gpu
 Epoch: 0, iter: 0, Loss: 0.4115085303783417, iter_time: 24.517, memory: 25.17 GB, consumed items: 5.221, data time: 20.277, mfu: 1.3%
 Epoch: 0, iter: 1, Loss: 0.9469462037086487, iter_time: 1.079, memory: 25.55 GB, consumed items: 118.669, data time: 0.026, mfu: 30.3%
@@ -118,4 +119,31 @@ Epoch: 0, iter: 1, Loss: 0.9468647837638855, iter_time: 1.148, memory: 25.55 GB,
 Epoch: 0, iter: 2, Loss: 0.6734994649887085, iter_time: 1.102, memory: 25.55 GB, consumed items: 116.181, data time: 0.038, mfu: 29.5%
 Epoch: 0, iter: 3, Loss: 0.6806839108467102, iter_time: 1.112, memory: 25.55 GB, consumed items: 115.079, data time: 0.037, mfu: 29.3%
 Epoch: 0, iter: 4, Loss: 0.5809022188186646, iter_time: 1.044, memory: 25.55 GB, consumed items: 122.607, data time: 0.034, mfu: 30.8%
-- use amp training
+```
+- use amp training, did not find mfu and items gain
+```
+batch size = 128 + sdpa + single gpu + amp
+Epoch: 0, iter: 0, Loss: 0.41128236055374146, iter_time: 25.483, memory: 24.82 GB, consumed items: 5.023, data time: 22.596, mfu: 1.3%
+Epoch: 0, iter: 1, Loss: 0.9466160535812378, iter_time: 1.142, memory: 25.19 GB, consumed items: 112.040, data time: 0.001, mfu: 28.6%
+Epoch: 0, iter: 2, Loss: 0.6722437143325806, iter_time: 1.157, memory: 25.19 GB, consumed items: 110.652, data time: 0.036, mfu: 28.1%
+Epoch: 0, iter: 3, Loss: 0.6796755790710449, iter_time: 1.155, memory: 25.19 GB, consumed items: 110.822, data time: 0.034, mfu: 28.2%
+Epoch: 0, iter: 4, Loss: 0.5828338861465454, iter_time: 1.205, memory: 25.19 GB, consumed items: 106.242, data time: 0.030, mfu: 26.7%
+Epoch: 0, iter: 5, Loss: 0.8214362263679504, iter_time: 1.384, memory: 25.19 GB, consumed items: 92.508, data time: 0.030, mfu: 23.2%
+Epoch: 0, iter: 6, Loss: 0.5254285931587219, iter_time: 1.163, memory: 25.19 GB, consumed items: 110.055, data time: 0.032, mfu: 27.6%
+Epoch: 0, iter: 7, Loss: 0.5455244183540344, iter_time: 1.135, memory: 25.19 GB, consumed items: 112.816, data time: 0.028, mfu: 28.3%
+Epoch: 0, iter: 8, Loss: 0.7359373569488525, iter_time: 1.118, memory: 25.19 GB, consumed items: 114.532, data time: 0.033, mfu: 29.1%
+Epoch: 0, iter: 9, Loss: 0.4698958992958069, iter_time: 1.460, memory: 25.19 GB, consumed items: 87.661, data time: 0.036, mfu: 22.3%
+Epoch: 0, iter: 10, Loss: 0.764618456363678, iter_time: 1.193, memory: 25.19 GB, consumed items: 107.297, data time: 0.036, mfu: 27.3%
+Epoch: 0, iter: 11, Loss: 0.4145561754703522, iter_time: 2.523, memory: 25.19 GB, consumed items: 50.739, data time: 0.034, mfu: 12.9%
+Epoch: 0, iter: 12, Loss: 0.43300366401672363, iter_time: 1.417, memory: 25.19 GB, consumed items: 90.305, data time: 0.002, mfu: 23.0%
+Epoch: 0, iter: 13, Loss: 0.5472015142440796, iter_time: 1.071, memory: 25.19 GB, consumed items: 119.563, data time: 0.037, mfu: 30.0%
+Epoch: 0, iter: 14, Loss: 0.4526555836200714, iter_time: 1.363, memory: 25.19 GB, consumed items: 93.939, data time: 0.032, mfu: 23.5%
+Epoch: 0, iter: 15, Loss: 0.4776507616043091, iter_time: 1.079, memory: 25.19 GB, consumed items: 118.653, data time: 0.030, mfu: 29.8%
+Epoch: 0, iter: 16, Loss: 0.5043137669563293, iter_time: 1.117, memory: 25.19 GB, consumed items: 114.585, data time: 0.036, mfu: 28.8%
+Epoch: 0, iter: 17, Loss: 0.43110018968582153, iter_time: 1.100, memory: 25.19 GB, consumed items: 116.320, data time: 0.035, mfu: 29.2%
+Epoch: 0, iter: 18, Loss: 0.5751174092292786, iter_time: 1.219, memory: 25.19 GB, consumed items: 104.965, data time: 0.036, mfu: 26.3%
+Epoch: 0, iter: 19, Loss: 0.5654435753822327, iter_time: 1.398, memory: 25.19 GB, consumed items: 91.529, data time: 0.030, mfu: 23.0%
+Epoch: 0, iter: 20, Loss: 0.489843487739563, iter_time: 1.237, memory: 25.19 GB, consumed items: 103.447, data time: 0.002, mfu: 26.0%
+Epoch: 0, iter: 21, Loss: 0.5188141465187073, iter_time: 1.070, memory: 25.19 GB, consumed items: 119.663, data time: 0.034, mfu: 30.0%
+Epoch: 0, iter: 22, Loss: 0.5729502439498901, iter_time: 1.091, memory: 25.19 GB, consumed items: 117.320, data time: 0.037, mfu: 29.1%
+```
