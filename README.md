@@ -104,4 +104,18 @@ Epoch: 0, iter: 6, Loss: 0.5092726349830627, iter_time: 1.095, memory: 41.63 GB,
 Epoch: 0, iter: 7, Loss: 0.49360352754592896, iter_time: 1.076, memory: 41.63 GB, items: 237.925, data time: 0.048
 Epoch: 0, iter: 8, Loss: 0.4687861204147339, iter_time: 1.099, memory: 41.63 GB, items: 232.995, data time: 0.062
 ```
-- TODO
+- add mfu metric + use flash attn
+batch_size = 128 + eager + single gpu
+Epoch: 0, iter: 0, Loss: 0.4115085303783417, iter_time: 24.517, memory: 25.17 GB, consumed items: 5.221, data time: 20.277, mfu: 1.3%
+Epoch: 0, iter: 1, Loss: 0.9469462037086487, iter_time: 1.079, memory: 25.55 GB, consumed items: 118.669, data time: 0.026, mfu: 30.3%
+Epoch: 0, iter: 2, Loss: 0.6734438538551331, iter_time: 1.005, memory: 25.55 GB, consumed items: 127.335, data time: 0.034, mfu: 32.4%
+Epoch: 0, iter: 3, Loss: 0.6802099347114563, iter_time: 1.004, memory: 25.55 GB, consumed items: 127.447, data time: 0.037, mfu: 32.4%
+Epoch: 0, iter: 4, Loss: 0.5803603529930115, iter_time: 0.995, memory: 25.55 GB, consumed items: 128.646, data 
+
+batch_size = 128 + sdpa + single gpu
+Epoch: 0, iter: 0, Loss: 0.4115085303783417, iter_time: 24.713, memory: 25.17 GB, consumed items: 5.179, data time: 20.907, mfu: 1.3%
+Epoch: 0, iter: 1, Loss: 0.9468647837638855, iter_time: 1.148, memory: 25.55 GB, consumed items: 111.482, data time: 0.001, mfu: 28.5%
+Epoch: 0, iter: 2, Loss: 0.6734994649887085, iter_time: 1.102, memory: 25.55 GB, consumed items: 116.181, data time: 0.038, mfu: 29.5%
+Epoch: 0, iter: 3, Loss: 0.6806839108467102, iter_time: 1.112, memory: 25.55 GB, consumed items: 115.079, data time: 0.037, mfu: 29.3%
+Epoch: 0, iter: 4, Loss: 0.5809022188186646, iter_time: 1.044, memory: 25.55 GB, consumed items: 122.607, data time: 0.034, mfu: 30.8%
+- use amp training

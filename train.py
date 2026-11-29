@@ -9,7 +9,13 @@ from torch.utils.data.distributed import DistributedSampler
 from torch.nn.parallel import DistributedDataParallel as DDP
 
 from collate import collate_fn
-from util import make_deterministic_noise_time, seed_rng, build_delta_timestamps
+from util import (
+    make_deterministic_noise_time,
+    seed_rng,
+    build_delta_timestamps,
+    patch_smolvla_attention,
+    MfuTracker,
+)
 
 
 from lerobot.datasets.lerobot_dataset import LeRobotDataset
@@ -23,6 +29,7 @@ model_id = "/dataset_rc/smolvla/smolvla_libero"
 BASE_SEED = 1234
 DETERMINISTIC_TRAINING = os.environ.get("DETERMINISTIC_TRAINING", False)
 TWO_SAMPLE_DEBUG = os.environ.get("TWO_SAMPLE_DEBUG", False)
+USE_SDPA_ATTN = os.environ.get("USE_SDPA_ATTN", True)
 
 # training config
 num_epochs = 1
@@ -43,6 +50,7 @@ def main():
     seed_rng(BASE_SEED)
 
     raw_policy = SmolVLAPolicy.from_pretrained(model_id).to(device).train()
+    patch_smolvla_attention(raw_policy, use_sdpa=USE_SDPA_ATTN)
     policy = DDP(raw_policy, device_ids=[local_rank])
     preprocess, _ = make_pre_post_processors(
         raw_policy.config,
@@ -73,6 +81,8 @@ def main():
 
     optimizer = torch.optim.AdamW(policy.parameters(), lr=1e-4)
 
+    mfu = MfuTracker()
+
     for epoch in range(num_epochs):
         last_iter_timestamp = time.time()
         last_data_timestamp = time.time()
@@ -86,26 +96,31 @@ def main():
             # NOTE(liuw50) Used to ensure bs = 1 + gpu = 1's reproducibility, legacy change
             seed_rng(BASE_SEED + epoch * 1000_000 + iter)
 
-            if DETERMINISTIC_TRAINING:
-                horizon = batch["action"].shape[1]
-                noise, timesteps = make_deterministic_noise_time(
-                    batch["index"],
-                    horizon,
-                    raw_policy.config.max_action_dim,
-                    device,
-                )
-                loss, _ = policy.forward(batch, noise=noise, time=timesteps)
-            else:
-                loss, _ = policy.forward(batch)
+            def fwd_bwd():
+                if DETERMINISTIC_TRAINING:
+                    horizon = batch["action"].shape[1]
+                    noise, timesteps = make_deterministic_noise_time(
+                        batch["index"],
+                        horizon,
+                        raw_policy.config.max_action_dim,
+                        device,
+                    )
+                    loss, _ = policy.forward(batch, noise=noise, time=timesteps)
+                else:
+                    loss, _ = policy.forward(batch)
+                loss.backward()
+                return loss
+
+            loss = mfu.measure_per_iter_flops(fwd_bwd)
             loss_for_log = loss.detach()
             if world_size > 1:
                 dist.all_reduce(loss_for_log, op=dist.ReduceOp.AVG)
 
-            loss.backward()
             optimizer.step()
 
             current_time = time.time() - last_iter_timestamp
             last_iter_timestamp = time.time()
+            mfu.update(current_time)
             allocated_bytes = torch.cuda.max_memory_allocated(device)
             items_per_seconds = 1 / current_time * batch_size * world_size
             last_data_timestamp = time.time()
@@ -114,7 +129,7 @@ def main():
                 print(
                     f"Epoch: {epoch}, iter: {iter}, Loss: {loss_for_log}, iter_time: {current_time:.3f}, "
                     f"memory: {allocated_bytes / 1024**3:.2f} GB, consumed items: {items_per_seconds:.3f}, "
-                    f"data time: {data_time:.3f}"
+                    f"data time: {data_time:.3f}, mfu: {mfu.mfu * 100:.1f}%"
                 )
 
             if iter == num_iters - 1:
