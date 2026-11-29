@@ -3,3 +3,4 @@ remote_ssh.sh
 *.txt
 *.patch
 lerobot/
+__pycache__/
