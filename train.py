@@ -7,8 +7,12 @@ from lerobot.policies.factory import make_pre_post_processors
 from lerobot.policies.smolvla.modeling_smolvla import SmolVLAPolicy
 
 # training meta
-num_epochs = 10
+num_epochs = 1
+num_iters = 200
 batch_size = 1
+
+torch.manual_seed(1234)
+torch.cuda.manual_seed_all(1234)
 
 # load a policy
 model_id = "/dataset_rc/smolvla/smolvla_libero"
@@ -29,7 +33,9 @@ optimizer = torch.optim.AdamW(policy.parameters(), lr=1e-4)
 for epoch in range(num_epochs):
     # Single bs training
     last_iter_timestamp = time.time()
+    last_data_timestamp = time.time()
     for iter, data in enumerate(dataset):
+        data_time = time.time() - last_data_timestamp
         batch = dict(data)
         batch = preprocess(batch)
 
@@ -42,8 +48,13 @@ for epoch in range(num_epochs):
         last_iter_timestamp = time.time()
         allocated_bytes = torch.cuda.max_memory_allocated(device)
         items_per_seconds = 1 / current_time * batch_size
+        last_data_timestamp = time.time()
 
         print(
             f"Epoch: {epoch}, iter: {iter}, Loss: {loss}, iter_time: {current_time:.3f}, "
-            f"memory: {allocated_bytes / 1024**3:.2f} GB, items: {items_per_seconds:.3f}"
+            f"memory: {allocated_bytes / 1024**3:.2f} GB, items: {items_per_seconds:.3f}, "
+            f"data time: {data_time:.3f}"
         )
+
+        if iter == num_iters:
+            break
