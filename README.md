@@ -158,3 +158,9 @@ Epoch: 0, iter: 4, Loss: 0.5805796384811401, iter_time: 0.926, memory: 25.55 GB,
 Epoch: 0, iter: 5, Loss: 0.8212044835090637, iter_time: 1.129, memory: 25.55 GB, consumed items: 113.333, data time: 0.039, mfu: 28.5%
 Epoch: 0, iter: 6, Loss: 0.5234572291374207, iter_time: 0.908, memory: 25.55 GB, consumed items: 140.996, data time: 0.039, mfu: 35.4%
 ```
+- Fused kernels?
+```
+```
+- TODO make training mfu stable in 35% or better
+```
+```

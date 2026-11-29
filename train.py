@@ -27,10 +27,19 @@ from lerobot.policies.smolvla.modeling_smolvla import SmolVLAPolicy
 model_id = "/dataset_rc/smolvla/smolvla_libero"
 
 BASE_SEED = 1234
-DETERMINISTIC_TRAINING = os.environ.get("DETERMINISTIC_TRAINING", False)
-TWO_SAMPLE_DEBUG = os.environ.get("TWO_SAMPLE_DEBUG", False)
-USE_SDPA_ATTN = os.environ.get("USE_SDPA_ATTN", True)
-USE_AMP = os.environ.get("USE_AMP", False)
+
+
+def _as_bool(name, default):
+    raw = os.environ.get(name)
+    if raw is None:
+        return default
+    return raw.strip().lower() in ("1", "true", "yes", "on")
+
+
+DETERMINISTIC_TRAINING = _as_bool("DETERMINISTIC_TRAINING", False)
+TWO_SAMPLE_DEBUG = _as_bool("TWO_SAMPLE_DEBUG", False)
+USE_SDPA_ATTN = _as_bool("USE_SDPA_ATTN", True)
+USE_AMP = _as_bool("USE_AMP", False)
 
 # training config
 num_epochs = 1
